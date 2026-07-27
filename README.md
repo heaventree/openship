@@ -43,6 +43,17 @@
 
 ---
 
+## Install this fork
+
+One line, installs from this repository's source (isolated `openship-dev` command; any production `openship` install is untouched):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/heaventree/openship/main/install.sh | sh
+openship-dev            # guided setup
+```
+
+Update later with `openship-dev update`. Pin a branch/tag with `OPENSHIP_REF=<ref>` before the curl.
+
 ## Quick Start
 
 There's one decision to make first: **how you run Openship itself** (the control plane). Everything else is the same afterwards.
