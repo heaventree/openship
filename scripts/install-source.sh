@@ -79,8 +79,17 @@ command -v git >/dev/null 2>&1 || {
   exit 1
 }
 
-# 3. Clone or update the checkout at the requested ref.
+# 3. Clone or update the checkout at the requested ref. An existing checkout
+#    is only reused when its origin matches $REPO — otherwise a box that once
+#    installed from a different repo (e.g. upstream) would silently build and
+#    install THAT repo's code instead of the one requested.
 if [ -d "$SRC_DIR/.git" ]; then
+  CURRENT_ORIGIN="$(git -C "$SRC_DIR" remote get-url origin 2>/dev/null || true)"
+  if [ "$CURRENT_ORIGIN" != "$REPO" ]; then
+    err "Existing checkout at $SRC_DIR tracks '$CURRENT_ORIGIN', not '$REPO'."
+    err "Remove it (rm -rf \"$SRC_DIR\") or point OPENSHIP_SRC_DIR elsewhere, then re-run."
+    exit 1
+  fi
   info "Updating existing checkout at $SRC_DIR ($REF)…"
 else
   info "Cloning $REPO → $SRC_DIR…"
