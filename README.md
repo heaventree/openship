@@ -52,7 +52,12 @@ curl -fsSL https://raw.githubusercontent.com/heaventree/openship/main/install.sh
 openship-dev            # guided setup
 ```
 
-Update later with `openship-dev update`. Pin a branch/tag with `OPENSHIP_REF=<ref>` before the curl.
+Update later with `openship-dev update`. Pin what you install with `OPENSHIP_REF=<ref>` before the curl — note that branches and tags are **mutable** (they can be moved after you audit them); for an immutable install pin a full commit SHA:
+
+```bash
+OPENSHIP_REF=a55ebcfe424cbbf4047a8a77a2c98d5d5dbe96c8 \
+  curl -fsSL https://raw.githubusercontent.com/heaventree/openship/main/install.sh | sh
+```
 
 ## Quick Start
 
