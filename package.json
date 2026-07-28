@@ -1,6 +1,6 @@
 {
   "name": "openship",
-  "version": "0.4.0",
+  "version": "0.4.5",
   "description": "Open-source, self-hostable deployment platform",
   "license": "Apache-2.0",
   "repository": {
@@ -10,6 +10,10 @@
   "workspaces": [
     "apps/*",
     "packages/*"
+  ],
+  "trustedDependencies": [
+    "electron",
+    "esbuild"
   ],
   "scripts": {
     "build": "turbo run build --filter=@repo/api --filter=@repo/dashboard",
