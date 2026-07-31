@@ -25,9 +25,15 @@ else
   BETTER_AUTH_SECRET=$(openssl rand -hex 32)
   INTERNAL_TOKEN=$(openssl rand -hex 32)
   POSTGRES_PASSWORD=$(openssl rand -hex 16)
+  # OPENSHIP_PUBLIC_URL is IP+http for now — this box has no domain/TLS yet
+  # (the edge container can't bind :80/:443, owned by the server's own
+  # nginx; see PR description). Override via env when a domain is ready.
+  PUBLIC_URL="${OPENSHIP_PUBLIC_URL:-http://95.179.161.119:3001}"
 
   # set -x would trace these values (including into any log capture) —
-  # keep tracing off for secret generation and the heredoc below.
+  # keep tracing off for secret generation and the heredoc below. umask
+  # 077 + chmod 600 keep the credential file from being world-readable.
+  umask 077
   cat > .env <<ENVEOF
 NODE_ENV=production
 CLOUD_MODE=false
@@ -40,11 +46,25 @@ REDIS_URL=redis://redis:6379
 OPENSHIP_REQUIRE_REDIS=true
 BETTER_AUTH_SECRET=${BETTER_AUTH_SECRET}
 INTERNAL_TOKEN=${INTERNAL_TOKEN}
-OPENSHIP_PUBLIC_URL=http://95.179.161.119:3001
+OPENSHIP_PUBLIC_URL=${PUBLIC_URL}
 SYSTEM_DEBUG_LOGS=false
 ENVEOF
+  chmod 600 .env
 fi
 
+# Fail fast (before touching secrets/.env above would be ideal, but Compose
+# support specifically only matters here) if the daemon isn't reachable or
+# Compose v2 isn't available — a Docker-in-Docker or partial install can
+# pass the `command -v docker` check above and still fail at `up -d`.
+docker info >/dev/null 2>&1 || { echo "Docker daemon not reachable" >&2; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "docker compose (v2) not available" >&2; exit 1; }
+
 docker compose -f docker/docker-compose.yml --env-file .env up -d
-sleep 5
+
+# Wait for the API to actually answer before anything (e.g. the bootstrap
+# script) depends on it — `up -d`/`ps` don't block on readiness.
+for i in $(seq 1 30); do
+  curl -fsS -m 2 http://127.0.0.1:4000/api/health >/dev/null 2>&1 && break
+  sleep 2
+done
 docker compose -f docker/docker-compose.yml --env-file .env ps
