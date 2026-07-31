@@ -64,8 +64,16 @@ docker compose -f docker/docker-compose.yml --env-file .env up -d
 
 # Wait for the API to actually answer before anything (e.g. the bootstrap
 # script) depends on it — `up -d`/`ps` don't block on readiness.
-for i in $(seq 1 30); do
-  curl -fsS -m 2 http://127.0.0.1:4000/api/health >/dev/null 2>&1 && break
+api_ready=false
+for _ in $(seq 1 30); do
+  if curl -fsS -m 2 http://127.0.0.1:4000/api/health >/dev/null 2>&1; then
+    api_ready=true
+    break
+  fi
   sleep 2
 done
+if [ "$api_ready" != true ]; then
+  echo "API did not become ready" >&2
+  exit 1
+fi
 docker compose -f docker/docker-compose.yml --env-file .env ps
