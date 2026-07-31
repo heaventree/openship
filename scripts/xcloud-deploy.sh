@@ -6,6 +6,14 @@ export DEBIAN_FRONTEND=noninteractive
 
 command -v docker >/dev/null 2>&1 || curl -fsSL https://get.docker.com | sh
 
+# Fail fast — BEFORE generating any secrets or writing .env — if the daemon
+# isn't reachable or Compose v2 isn't available. A Docker-in-Docker or
+# partial install can pass the `command -v docker` check above and still
+# fail at `up -d`; catching it here means a retry doesn't burn a fresh
+# secret set first.
+docker info >/dev/null 2>&1 || { echo "Docker daemon not reachable" >&2; exit 1; }
+docker compose version >/dev/null 2>&1 || { echo "docker compose (v2) not available" >&2; exit 1; }
+
 mkdir -p /opt/openship
 if [ ! -d /opt/openship/.git ]; then
   git clone https://github.com/oblien/openship.git /opt/openship
@@ -51,13 +59,6 @@ SYSTEM_DEBUG_LOGS=false
 ENVEOF
   chmod 600 .env
 fi
-
-# Fail fast (before touching secrets/.env above would be ideal, but Compose
-# support specifically only matters here) if the daemon isn't reachable or
-# Compose v2 isn't available — a Docker-in-Docker or partial install can
-# pass the `command -v docker` check above and still fail at `up -d`.
-docker info >/dev/null 2>&1 || { echo "Docker daemon not reachable" >&2; exit 1; }
-docker compose version >/dev/null 2>&1 || { echo "docker compose (v2) not available" >&2; exit 1; }
 
 docker compose -f docker/docker-compose.yml --env-file .env up -d
 
